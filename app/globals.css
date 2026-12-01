@@ -91,6 +91,7 @@ body {
 h1, h2, h3, h4 { margin: 0; font-weight: 500; color: var(--tinta); }
 p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
+input { min-width: 0; max-width: 100%; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 a { color: var(--marca); text-underline-offset: 3px; }
@@ -550,10 +551,10 @@ html[data-contrast="high"] .kpi-destaque .kpi-valor { color: #fff; }
   font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.6px; line-height: 1.15;
 }
 .campos { display: grid; gap: 14px; margin-top: 22px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.campo-lead { display: grid; gap: 6px; }
+.campo-lead { display: grid; gap: 6px; min-width: 0; }
 .campo-lead label { font-size: 0.875rem; font-weight: 500; }
 .campo-lead input {
-  border: 1px solid #4a453d; background: #221e18; color: var(--fundo);
+  width: 100%; border: 1px solid #4a453d; background: #221e18; color: var(--fundo);
   border-radius: var(--raio-sm); padding: 12px 14px; min-height: 48px;
   transition: border-color 240ms var(--ease), background 240ms var(--ease);
 }
