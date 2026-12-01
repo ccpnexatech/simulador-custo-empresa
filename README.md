@@ -1,6 +1,6 @@
 # Simulador: quanto custa abrir e manter sua empresa
 
-Simulador white-label para escritórios contábeis. O visitante responde 3 perguntas (faturamento, atividade e número de sócios) e vê, em 30 segundos, o custo de abertura, o custo mensal e o total do 1º ano. Depois ele pode pedir a análise de um contador, e o pedido vira um lead com a origem medida.
+Simulador white-label para escritórios contábeis. O visitante responde 3 perguntas (faturamento, atividade e número de sócios) e o painel calcula ao vivo o custo de abertura, o custo mensal e o total do 1º ano. Cada valor abre a própria memória de cálculo, as premissas podem ser ajustadas e o resultado mostra como ficaria a empresa da pessoa. Depois ela pode pedir a análise de um contador, e o pedido vira um lead com a origem medida.
 
 **Demo:** https://simulador-custo-empresa.vercel.app
 
@@ -27,6 +27,10 @@ Quem pensa em abrir empresa chega com uma pergunta: "quanto vou gastar?". O site
 | **Parâmetros num único arquivo** (`lib/params.ts`) | Valores espalhados no código | Salário mínimo, teto do INSS e taxas mudam todo ano. O escritório revisa um arquivo, e os testes garantem a fórmula. |
 | **Sem banco de dados**: o lead vai para um webhook (`LEAD_WEBHOOK_URL`) | Banco próprio com painel | O escritório já tem onde guardar contato (planilha, CRM). Um banco seria mais um sistema para manter e mais dado pessoal para proteger (LGPD). Sem webhook, o lead fica nos logs da Vercel com o telefone mascarado. |
 | **White-label por variável de ambiente** | Multi-tenant | O mesmo código atende vários escritórios ou uma agência, com um deploy por cliente. Multi-tenant só se paga com dezenas de clientes. |
+| **Memória de cálculo aberta** ("Ver cálculo" em cada linha) | Mostrar só o total | Contador não confia em número sem conta. A memória mostra a fórmula com os números da pessoa (ex.: alíquota efetiva = (RBT12 × nominal − dedução) ÷ RBT12), e o próprio escritório consegue conferir. |
+| **Premissas editáveis** (pró-labore, Junta, certificado, alvará, honorários) | Valores fixos no código | Cada escritório cobra diferente. O contador ajusta ao vivo na frente do cliente, e o selo "Personalizado" deixa claro que não é o padrão. |
+| **"Como seria a sua empresa"** | Tabela de custos | A pessoa vê, de cada R$ 100 faturados, quanto vai para imposto, INSS, contabilidade e quanto sobra. É a pergunta real por trás de "quanto custa". |
+| **Cálculo ao vivo e link compartilhável** | Botão "calcular" | Sem passo extra. A URL guarda faturamento, atividade e sócios, então o cliente manda a simulação para o sócio ou para o contador. |
 | **Eventos no GA4 e na Vercel** com os nomes recomendados do GA4 | Só pageview | O funil fica medido de ponta a ponta, e a origem (UTM) viaja junto com o lead. |
 
 ### Funil medido
@@ -38,6 +42,9 @@ Quem pensa em abrir empresa chega com uma pergunta: "quanto vou gastar?". O site
 | `lead_form_view` | O formulário de contato aparece na tela |
 | `generate_lead` | Lead enviado com sucesso (evento recomendado do GA4) |
 | `whatsapp_click` | Clique no WhatsApp, antes ou depois do lead |
+| `calculation_view` | Abriu a memória de cálculo de uma linha |
+| `assumptions_change` | Alterou uma premissa (qual campo, sem valor) |
+| `share` / `print` | Copiou o link ou imprimiu/salvou em PDF |
 
 A taxa que importa para o escritório é `generate_lead / simulation_complete`, separada por `utm_source`.
 
@@ -48,6 +55,15 @@ A taxa que importa para o escritório é `generate_lead / simulation_complete`, 
 - Os eventos não levam nome, telefone ou e-mail. O faturamento vai só em faixa.
 - O lead tem limite de tamanho por campo, e o webhook tem timeout de 8 s.
 
+### Acessibilidade
+
+- Barra de acessibilidade com atalhos para entrada, resultado e contato, tamanho do texto (100% a 150%), alto contraste e "sem animações". As escolhas ficam salvas no navegador.
+- Texto principal com contraste AAA (7:1 ou mais) sobre o fundo claro. O tema é sempre claro.
+- Navegação completa por teclado, com foco visível em todos os controles. Os painéis "Ver cálculo" usam `aria-expanded` e ficam `inert` quando fechados.
+- Os números animados têm o valor final para leitor de tela, e cada mudança de resultado é anunciada numa região `aria-live`.
+- O gráfico do 1º ano tem descrição textual e uma tabela equivalente ("Ver em tabela").
+- `prefers-reduced-motion` é respeitado. A impressão sai limpa, com todas as memórias de cálculo abertas.
+
 ### O que quebra em escala
 
 - **Spam no `/api/lead`:** o honeypot segura bot simples. Com tráfego pago grande, o próximo passo é rate limit por IP (Vercel Firewall) ou Turnstile.
@@ -57,7 +73,7 @@ A taxa que importa para o escritório é `generate_lead / simulation_complete`, 
 ## Resultado
 
 - O cálculo segue as tabelas do Simples Nacional (LC 123/2006), as regras do MEI e os valores de 2026: salário mínimo de R$ 1.621, teto do INSS de R$ 8.475,55 e DAS do MEI de R$ 81,05 mais ICMS ou ISS.
-- 9 testes automatizados cobrem a alíquota efetiva, o MEI, o Fator R e os limites.
+- 13 testes automatizados cobrem a alíquota efetiva, o MEI, o Fator R, os limites, as premissas editáveis e a memória de cálculo.
 - Build estático, com a página pronta no CDN e só a rota do lead rodando no servidor.
 - **Métrica de conversão:** ainda não há tráfego real. A meta para o 1º cliente é medir `generate_lead / simulation_complete` por canal nos primeiros 30 dias.
 

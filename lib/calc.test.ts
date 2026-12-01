@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calcular, validar } from "./calc";
 import { aliquotaEfetiva } from "./simples";
+import { aplicarPremissas, premissasPadrao } from "./params";
 
 describe("aliquotaEfetiva", () => {
   it("usa a alíquota nominal na 1ª faixa", () => {
@@ -48,5 +49,32 @@ describe("calcular", () => {
   it("valida entradas", () => {
     expect(validar({ faturamentoMensal: 0, atividade: "servicos", socios: 1 })).not.toBeNull();
     expect(validar({ faturamentoMensal: 10_000, atividade: "servicos", socios: 0 })).not.toBeNull();
+  });
+});
+
+
+describe("premissas editáveis", () => {
+  it("usa o honorário informado no lugar da tabela", () => {
+    const pr = { ...premissasPadrao(), honorarioMensal: { min: 900, max: 900 } };
+    const r = calcular({ faturamentoMensal: 20_000, atividade: "servicos", socios: 1 }, aplicarPremissas(pr));
+    expect(r.mensal.linhas.find((l) => l.id === "contabilidade")!.valor).toEqual({ min: 900, max: 900 });
+  });
+
+  it("recalcula o INSS com outro pró-labore mínimo", () => {
+    const pr = { ...premissasPadrao(), proLaboreMinimo: 3000 };
+    const r = calcular({ faturamentoMensal: 20_000, atividade: "servicos", socios: 2 }, aplicarPremissas(pr));
+    expect(r.mensal.linhas.find((l) => l.id === "inss")!.valor.min).toBeCloseTo(660);
+  });
+
+  it("gera memória de cálculo com a alíquota efetiva", () => {
+    const r = calcular({ faturamentoMensal: 25_000, atividade: "servicos", socios: 1 });
+    const das = r.mensal.linhas.find((l) => l.id === "das")!;
+    expect(das.memoria.join(" ")).toContain("8,08%");
+  });
+
+  it("calcula a sobra mensal para os sócios", () => {
+    const r = calcular({ faturamentoMensal: 15_000, atividade: "intelectual", socios: 1 });
+    expect(r.sobraMensal.max).toBeLessThan(15_000);
+    expect(r.fatorR!.custoAnexoV).toBeGreaterThan(r.fatorR!.custoAnexoIII);
   });
 });

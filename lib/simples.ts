@@ -1,7 +1,6 @@
 /**
  * Tabelas do Simples Nacional (LC 123/2006, Anexos I, II, III e V,
  * redação da LC 155/2016, vigentes desde 2018).
- * Cada faixa: limite de receita bruta em 12 meses (RBT12), alíquota nominal e parcela a deduzir.
  */
 export type Anexo = "I" | "II" | "III" | "V";
 
@@ -42,10 +41,15 @@ export const TABELAS: Record<Anexo, Faixa[]> = {
   ],
 };
 
-/** Alíquota efetiva = (RBT12 x alíquota nominal - parcela a deduzir) / RBT12. */
+export function faixaDoAnexo(anexo: Anexo, rbt12: number) {
+  const i = TABELAS[anexo].findIndex((f) => rbt12 <= f.ate);
+  if (i < 0) throw new RangeError("Receita acima do limite do Simples Nacional");
+  return { ...TABELAS[anexo][i], indice: i + 1 };
+}
+
+/** Alíquota efetiva = (RBT12 × alíquota nominal − parcela a deduzir) / RBT12. */
 export function aliquotaEfetiva(anexo: Anexo, rbt12: number): number {
   if (rbt12 <= 0) return TABELAS[anexo][0].aliquota;
-  const faixa = TABELAS[anexo].find((f) => rbt12 <= f.ate);
-  if (!faixa) throw new RangeError("Receita acima do limite do Simples Nacional");
+  const faixa = faixaDoAnexo(anexo, rbt12);
   return (rbt12 * faixa.aliquota - faixa.deducao) / rbt12;
 }
